@@ -1,8 +1,22 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { site } from '../site';
+import type { Talk } from '../profile';
 
 export type Post = CollectionEntry<'writing'>;
 export const postUrl = (post: Post) => `/posts/${post.id}/`;
+export const talkUrl = (talk: Talk) => `/talks/${talk.id}/`;
+// YouTube's privacy-enhanced player. Search engines read the video from the `embedUrl` of its
+// metadata, so the page embeds exactly this address.
+export const talkPlayer = (talk: Talk) => `https://www.youtube-nocookie.com/embed/${talk.youtube}`;
+export const talkWatch = (talk: Talk) => `https://www.youtube.com/watch?v=${talk.youtube}`;
+// The running time as the page shows it, “11 min 46 s”, from its ISO 8601 form.
+export const durationLabel = (iso: string) =>
+  iso
+    .slice(2)
+    .replace(/(\d+)H/, '$1 h ')
+    .replace(/(\d+)M/, '$1 min ')
+    .replace(/(\d+)S/, '$1 s')
+    .trim();
 export const dateLabel = (date: Date) =>
   new Intl.DateTimeFormat('en-US', {
     month: 'long',

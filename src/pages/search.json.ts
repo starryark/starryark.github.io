@@ -1,6 +1,6 @@
 import { getCollection } from 'astro:content';
-import { publishedPosts, postUrl, plainText } from '../lib/content';
-import { work } from '../profile';
+import { publishedPosts, postUrl, plainText, talkUrl } from '../lib/content';
+import { talks, work } from '../profile';
 export async function GET() {
   const entries = [
     ...(await publishedPosts()).map((post) => ({
@@ -16,6 +16,13 @@ export async function GET() {
       body: plainText(page.body),
       url: `/${page.id}/`,
       kind: 'Page',
+    })),
+    ...talks.map((talk) => ({
+      title: talk.title,
+      description: talk.description,
+      body: [talk.event, ...talk.points.map(({ label, text }) => `${label}: ${text}`)].join(' '),
+      url: talkUrl(talk),
+      kind: 'Talk',
     })),
     ...work.map((item) => ({
       title: item.title,

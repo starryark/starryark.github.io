@@ -4,6 +4,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const article = '/posts/useful-llm-best-practices/';
+const talk = '/talks/neurips-2026-fusion-equilibrium-challenge/';
+const talkEmbed = 'https://www.youtube-nocookie.com/embed/dt3a2DDKSQU';
 
 test('main pages load, fit the viewport, and pass accessibility checks', async ({ page }) => {
   const errors: string[] = [];
@@ -215,6 +217,81 @@ test('legacy addresses, metadata, feed, and draft exclusion are preserved', asyn
     expect(feed + search + sitemap).not.toContain(hiddenTitle);
   }
   expect((await request.get('/social-card.png')).status()).toBe(200);
+});
+
+test('a talk is a video watch page with video metadata, reached by links from other pages', async ({
+  page,
+  request,
+}) => {
+  // The player is YouTube's. Answer it from here, so that the check needs no network.
+  await page.route(/^https:\/\/www\.youtube-nocookie\.com\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+  );
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // The embed is in the page itself: a search engine must find the video without a click or a script.
+  const html = await (await request.get(talk)).text();
+  expect(html).toContain(`<iframe class="talk-player" src="${talkEmbed}"`);
+  expect(html).not.toContain('name="robots"');
+  await page.goto(talk);
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page).toHaveTitle(/^NeurIPS 2026 Fusion Equilibrium Challenge talk — Yangyi Liu$/);
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    `https://liuyangyi.com${talk}`,
+  );
+  const data = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+  expect(data['@type']).toBe('VideoObject');
+  expect(data.uploadDate).toBe('2026-12-12');
+  expect(data.duration).toBe('PT11M46S');
+  expect(data.embedUrl).toBe(talkEmbed);
+  expect(await page.locator('iframe.talk-player').getAttribute('src')).toBe(data.embedUrl);
+  // The share image and the video's thumbnail are one file of this site, at a stable address.
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    data.thumbnailUrl[0],
+  );
+  const thumbnail = await request.get(new URL(data.thumbnailUrl[0]).pathname);
+  expect(thumbnail.status()).toBe(200);
+  expect(thumbnail.headers()['content-type']).toContain('image/');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    `Overflow at ${talk}`,
+  ).toBe(true);
+  const audit = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(audit.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual(
+    [],
+  );
+  expect(errors).toEqual([]);
+  // The page is listed where the site is indexed, read, and searched.
+  expect(await (await request.get('/sitemap-0.xml')).text()).toContain(
+    `https://liuyangyi.com${talk}`,
+  );
+  const search = JSON.parse(await (await request.get('/search.json')).text());
+  expect(search.find((entry: { url: string }) => entry.url === talk)?.kind).toBe('Talk');
+  expect(await (await request.get('/llms.txt')).text()).toContain(`https://liuyangyi.com${talk}`);
+  await page.goto('/search/?q=subagent');
+  await expect(page.locator('#search-status')).toContainText('result');
+  expect(
+    await page
+      .locator('.search-result a')
+      .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+  ).toContain(talk);
+  // Other pages name it in their links, so it is reached by words and not only by its address.
+  await page.goto('/');
+  await expect(page.locator('.now').getByRole('link', { name: 'Watch the talk' })).toHaveAttribute(
+    'href',
+    talk,
+  );
+  await page.goto('/work/#fusion-equilibrium-challenge');
+  await expect(
+    page
+      .locator('#fusion-equilibrium-challenge .evidence')
+      .getByRole('link', { name: /Talk at NeurIPS 2026/ }),
+  ).toHaveAttribute('href', talk);
 });
 
 test('all generated local links, images, scripts, styles, and anchors resolve', async ({

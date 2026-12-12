@@ -1,11 +1,13 @@
-import { publishedPosts, postUrl } from '../lib/content';
+import { publishedPosts, postUrl, talkUrl, talkWatch, durationLabel } from '../lib/content';
 import { site } from '../site';
-import { profile, work, experience, posters } from '../profile';
+import { profile, work, talks, experience, posters } from '../profile';
 
 // A plain-text mirror of what the pages say. Nothing here is absent from the visible site.
 export async function GET() {
   const posts = await publishedPosts();
   const { education } = profile;
+  // A link to a page of this site is written out in full, like the others.
+  const absolute = (href: string) => new URL(href, site.url).href;
   const sections = [
     `# ${site.name}`,
     `> ${site.description}`,
@@ -27,7 +29,15 @@ export async function GET() {
 ${work
   .map(
     (item) =>
-      `### ${item.title}\n\n${item.context}. ${item.dates}. Status: ${item.status.label}.\n\n${item.summary}\n\nRole: ${item.role}${item.limits ? `\n\nLimits: ${item.limits}` : ''}${item.evidence.length ? `\n\nEvidence:\n${item.evidence.map((e) => `- [${e.label}](${e.href})`).join('\n')}` : ''}`,
+      `### ${item.title}\n\n${item.context}. ${item.dates}. Status: ${item.status.label}.\n\n${item.summary}\n\nRole: ${item.role}${item.limits ? `\n\nLimits: ${item.limits}` : ''}${item.evidence.length ? `\n\nEvidence:\n${item.evidence.map((e) => `- [${e.label}](${absolute(e.href)})`).join('\n')}` : ''}`,
+  )
+  .join('\n\n')}`,
+    `## Talks
+
+${talks
+  .map(
+    (talk) =>
+      `- [${talk.title}](${absolute(talkUrl(talk))}): ${talk.event}, ${talk.date}. Recording, ${durationLabel(talk.duration)}: ${talkWatch(talk)}. ${talk.description} ${talk.points.map(({ label, text }) => `${label}: ${text}`).join(' ')}`,
   )
   .join('\n\n')}`,
     `## Experience

@@ -60,9 +60,9 @@ const principles =
               Now <span class="heading-note">{nowLabel}</span>
             </h2>
             <ul>
-              {profile.now.map(({ text, href }) => (
+              {profile.now.map(({ text, href, label = 'Details' }) => (
                 <li>
-                  {text} <a href={href}>Details</a>
+                  {text} <a href={href}>{label}</a>
                 </li>
               ))}
             </ul>

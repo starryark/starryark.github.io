@@ -53,13 +53,37 @@ export interface Experience {
   evidence?: Evidence;
 }
 
+// A recorded talk, with a page of its own. Search engines index a video from the page where it is
+// watched, and that page needs a title and description unique to the video.
+export interface Talk {
+  id: string;
+  // Title for search results and browser tabs; the layout adds the site name.
+  shortTitle: string;
+  // Heading of the page, and the name of the recording in its metadata.
+  title: string;
+  description: string;
+  event: string;
+  // The session’s date; the recording was published the same day.
+  date: string;
+  // ISO 8601 duration of the recording.
+  duration: string;
+  // YouTube video ID.
+  youtube: string;
+  // The recording’s own thumbnail, kept on this site: its share image, and the thumbnail search engines use.
+  poster: string;
+  // The work entry the talk reports on, which supplies the context and the evidence links.
+  work: string;
+  // What the talk says, in my words. The figures are as given in the talk.
+  points: { label: string; text: string }[];
+}
+
 export const profile = {
   name: 'Yangyi Liu',
   preferredName: 'Frank',
   handle: 'starryark',
   role: 'Bio & ML',
   location: 'San Diego, California',
-  updated: '2026-11-17',
+  updated: '2026-12-12',
   company: {
     name: 'AmadeusBio.ai',
     legalName: 'AmadeusBio, PBC',
@@ -89,12 +113,18 @@ export const profile = {
   // Shown on the homepage, above the contact line.
   openTo: 'opportunities in AI for biology, in research or engineering',
   // Dated news for the homepage. Empty until there is something new to report.
+  // The link reads “Details” unless the item gives its own label.
   now: [
+    {
+      text: 'I presented the Fusion Equilibrium Challenge entry at the NeurIPS 2026 Fusion Equilibrium Challenge session on December 12.',
+      href: '/talks/neurips-2026-fusion-equilibrium-challenge/',
+      label: 'Watch the talk',
+    },
     {
       text: 'Our Fusion Equilibrium Challenge entry placed 3rd of 57 in Challenge 1 and 4th of 41 in Challenge 2 (NeurIPS 2026 competition).',
       href: 'https://fusion-equilibrium-challenge.sophelio.io/results/',
     },
-  ] as { text: string; href: string }[],
+  ] as { text: string; href: string; label?: string }[],
 };
 
 // Newest first. /work/ groups the entries; the homepage shows the featured ones.
@@ -104,8 +134,9 @@ export const work: Work[] = [
     group: 'AmadeusBio.ai',
     title: 'Fusion Equilibrium Challenge',
     context: 'AmadeusBio.ai · NeurIPS 2026 competition',
-    when: 'Oct–Nov 2026',
-    dates: 'Development phase to Oct 18 · Final entries Oct 24 · final results Nov 14, 2026',
+    when: 'Oct–Dec 2026',
+    dates:
+      'Development phase to Oct 18 · Final entries Oct 24 · final results Nov 14 · talk Dec 12, 2026',
     status: { label: '3rd place, Challenge 1', tone: 'released' },
     summary:
       'Tokamak equilibrium reconstruction without magnetic sensors. 3rd of 57 teams on DIII-D (Challenge 1) and 4th of 41 on zero-shot MAST transfer (Challenge 2) in the final standings.',
@@ -115,6 +146,7 @@ export const work: Work[] = [
       'Final standings, published 14 November 2026: third of 57 in Challenge 1 with DIII-D composite 0.996843 (flux-map R² 0.999932), and fourth of 41 in Challenge 2 with MAST composite 0.808111 and generalisation ratio 0.8107 — the first place beyond a podium whose three places the organisers shared under an anti-gaming rule. The organisers reproduced the entry from our public package, re-running the shipped models and retraining them from scratch, and it passed the rules-compliance review.',
       'MAST, where the rules allow no equilibrium labels: the vacuum field of the coils, a circuit model of induced passive currents, and a plasma term from a network trained only on synthetic equilibria driven by real MAST inputs. Development composite 0.8028, far below the leading 0.9511.',
       'Three entries went into the blind Final phase. The package behind them is public: run from the public code and weights alone, it reproduced two entries’ submitted files, DIII-D byte for byte and MAST to floating-point rounding.',
+      'I presented the entry at the NeurIPS 2026 Fusion Equilibrium Challenge session on 12 December 2026. The recording, with questions, runs 11 minutes 46 seconds.',
     ],
     role: 'I led the entry. AI agents in Claude Code did most of the coding, experiments, and analysis under my direction.',
     limits:
@@ -128,6 +160,10 @@ export const work: Work[] = [
       { label: 'Code and configs (MIT)', href: 'https://github.com/starryark/fec26-final-package' },
       { label: 'Trained weights', href: 'https://huggingface.co/starrydark/fec-final-weights' },
       { label: 'Challenge paper', href: 'https://arxiv.org/abs/2609.01750' },
+      {
+        label: 'Talk at NeurIPS 2026 (video)',
+        href: '/talks/neurips-2026-fusion-equilibrium-challenge/',
+      },
     ],
     featured: true,
   },
@@ -283,6 +319,54 @@ export const work: Work[] = [
     limits: 'The ASCB poster is not online.',
     evidence: [],
     featured: false,
+  },
+];
+
+// Newest first.
+export const talks: Talk[] = [
+  {
+    id: 'neurips-2026-fusion-equilibrium-challenge',
+    shortTitle: 'NeurIPS 2026 Fusion Equilibrium Challenge talk',
+    title:
+      '3rd place in Challenge 1: a talk at the NeurIPS 2026 Fusion Equilibrium Challenge session',
+    description:
+      'Yangyi Liu of AmadeusBio.ai presents at NeurIPS 2026 the Fusion Equilibrium Challenge entry that placed 3rd of 57 in Challenge 1, and how AI agents ran it.',
+    event: 'NeurIPS 2026 Fusion Equilibrium Challenge session',
+    date: '2026-12-12',
+    duration: 'PT11M46S',
+    youtube: 'dt3a2DDKSQU',
+    poster: '/talks/neurips-2026-fusion-equilibrium-challenge.jpg',
+    work: 'fusion-equilibrium-challenge',
+    points: [
+      {
+        label: 'The final entry',
+        text: 'An ensemble of 22 residual multilayer perceptrons predicts the flux map from coil currents and Thomson scattering. I walk through the experiments behind its four post-processing parameters; the plasma-current time axis had the largest effect on the score.',
+      },
+      {
+        label: 'Where the error sits',
+        text: 'Adding ensemble members soon stops helping. The internal-inductance (li) loss sits in few frames: a tenth of a percent of validation frames carry 46% of it, in ramp-down frames after a gap in the labelled times.',
+      },
+      {
+        label: 'Challenge 2, on MAST',
+        text: 'Where the rules allow no equilibrium labels, the entry trains a network only on synthetic equilibria from Grad–Shafranov solves, and sets two output parameters, q95 and beta_n, by experiment. The information in the input data was the bottleneck.',
+      },
+      {
+        label: 'How the agents were run',
+        text: 'Over the competition I ran about 200 subagent sessions from 187 typed messages, on the order of 100 billion tokens in all: two Claude Max subscriptions and one ChatGPT Pro subscription, about $600. About a quarter of the sessions produced anything useful. Of 73 candidate sessions, 18 did.',
+      },
+      {
+        label: 'Deep research and review',
+        text: 'A Claude Code skill writes a prompt package that I paste into a web-based deep-research assistant, then brings the report back into Claude Code. Review-gating agents check a proposal before it goes to a GPU experiment, which is expensive at scale.',
+      },
+      {
+        label: 'The gap to the teams ahead',
+        text: 'After the final results I compared the entry with the teams ahead of it. The gap was in the inputs and the loss functions.',
+      },
+      {
+        label: 'Questions',
+        text: 'Asked how I set up the agents’ environment, coming from molecular and cell biology rather than physics: by hand. I double-checked the rules and did an initial compliance review, gave both to the agents as starting context, and steered them to build an automated environment, so that I did not have to prompt every 20 minutes.',
+      },
+    ],
   },
 ];
 

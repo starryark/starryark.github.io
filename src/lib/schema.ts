@@ -1,5 +1,6 @@
 import { site } from '../site';
-import { profile } from '../profile';
+import { profile, type Talk } from '../profile';
+import { talkPlayer, talkUrl, talkWatch } from './content';
 
 // schema.org ProfilePage for the person this site describes. It repeats facts
 // that are visible on the page; it never adds claims of its own.
@@ -47,6 +48,32 @@ export function profilePage(path: string) {
         'Yeast synthetic biology',
       ],
       sameAs: site.links.filter((link) => link.primary).map((link) => link.href),
+    },
+  };
+}
+
+// schema.org VideoObject for a recorded talk, on the page where the video is watched. It gives only
+// `embedUrl`: the video is YouTube's, and `contentUrl` has to be the video file itself.
+export function talkVideo(talk: Talk) {
+  const page = new URL(talkUrl(talk), site.url).href;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    '@id': `${page}#video`,
+    name: talk.title,
+    description: talk.description,
+    thumbnailUrl: [new URL(talk.poster, site.url).href],
+    uploadDate: talk.date,
+    duration: talk.duration,
+    embedUrl: talkPlayer(talk),
+    sameAs: talkWatch(talk),
+    inLanguage: 'en',
+    mainEntityOfPage: page,
+    creator: {
+      '@type': 'Person',
+      '@id': `${site.url}/#person`,
+      name: profile.name,
+      url: `${site.url}/`,
     },
   };
 }

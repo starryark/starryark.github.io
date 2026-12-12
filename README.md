@@ -39,6 +39,10 @@ Start with `templates/research.mdx`. Supported front matter includes multiple au
 - **Citation export:** every article offers copy/download BibTeX.
 - **PDF:** “Print / Save PDF” uses the browser's print dialog and dedicated print styles. Link a formal manuscript using `pdf:` when available.
 
+### Talks
+
+A recorded talk gets a page of its own under `/talks/`. Add it to `talks` in `src/profile.ts`: the YouTube video ID, the session and its date, the recording’s duration in ISO 8601, and a thumbnail kept under `public/talks/`. The page embeds the video in the page itself and emits `VideoObject` metadata, because a search engine indexes a video only from a page where it finds the video without a click. The thumbnail is the page’s share image and the video’s thumbnail for search engines.
+
 Keep analysis environments, model weights, and large datasets in their own repositories. Put finished figures under `public/figures/`.
 
 ## Customize the template
@@ -46,7 +50,7 @@ Keep analysis environments, model weights, and large datasets in their own repos
 | Change                                                   | File                              |
 | -------------------------------------------------------- | --------------------------------- |
 | Name, description, email, social links                   | `src/site.ts`                     |
-| Work, experience, education, posters, skills             | `src/profile.ts`                  |
+| Work, talks, experience, education, posters, skills      | `src/profile.ts`                  |
 | Domain                                                   | `astro.config.mjs`, `src/site.ts` |
 | Legacy redirects                                         | `astro.config.mjs`                |
 | Robots sitemap URL                                       | `public/robots.txt`               |

@@ -1,0 +1,106 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { profile, talks, work, type Talk } from '../../profile';
+import { dateLabel, durationLabel, talkPlayer, talkUrl, talkWatch } from '../../lib/content';
+import { talkVideo } from '../../lib/schema';
+
+export async function getStaticPaths() {
+  return talks.map((talk) => ({ params: { id: talk.id }, props: { talk } }));
+}
+interface Props {
+  talk: Talk;
+}
+const { talk } = Astro.props;
+const entry = work.find((item) => item.id === talk.work);
+if (!entry) throw new Error(`Talk ${talk.id} names no work entry`);
+// The talk page links back to its entry, so the entry's link to the talk is left out here.
+const sources = entry.evidence.filter((item) => item.href !== talkUrl(talk));
+// The player is in the page itself, not loaded on a click: a search engine indexes a video only from
+// a page where it can find the video without one.
+const player = talkPlayer(talk);
+const when = dateLabel(new Date(talk.date));
+const toc = [
+  { id: 'watch', label: 'Watch' },
+  { id: 'covers', label: 'What the talk covers' },
+  { id: 'result', label: 'The result behind it' },
+];
+---
+
+<Base title={talk.shortTitle} description={talk.description} image={talk.poster}>
+  <script
+    slot="head"
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(talkVideo(talk)).replace(/</g, '\\u003c')}
+  />
+  <article class="wrap article-shell talk-page">
+    <a class="back-link" href={`/work/#${entry.id}`}>← The entry on the Work page</a>
+    <header class="article-header">
+      <p class="article-kind">Talk · {talk.event}</p>
+      <h1>{talk.title}</h1>
+      <p class="article-deck">{talk.description}</p>
+      <div class="article-meta">
+        <span>{profile.name} · {profile.company.name}</span>
+        <time datetime={talk.date}>{when}</time>
+        <span>{durationLabel(talk.duration)}</span>
+      </div>
+    </header>
+    <div class="article-grid">
+      <aside class="article-toc" aria-label="Table of contents">
+        <p>On this page</p>
+        <nav>
+          {toc.map(({ id, label }) => <a href={`#${id}`}>{label}</a>)}
+        </nav>
+      </aside>
+      <div class="article-body">
+        <figure class="talk-video" id="watch">
+          <iframe
+            class="talk-player"
+            src={player}
+            title={talk.title}
+            width="1280"
+            height="720"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <figcaption>
+            The talk as recorded, with questions. <a href={talkWatch(talk)}>Watch on YouTube</a>
+          </figcaption>
+        </figure>
+        <section class="prose" aria-labelledby="covers">
+          <h2 id="covers">What the talk covers</h2>
+          <p>In my words; the figures are as I gave them in the session.</p>
+          {
+            talk.points.map(({ label, text }) => (
+              <p>
+                <strong>{label}.</strong> {text}
+              </p>
+            ))
+          }
+        </section>
+        <section class="prose" aria-labelledby="result">
+          <h2 id="result">The result behind it</h2>
+          <p>{entry.summary}</p>
+          <p>
+            <a href={`/work/#${entry.id}`}>The entry on the Work page</a> gives the method, my role and
+            what the agents did, the limits of the result, and the evidence for each number.
+          </p>
+        </section>
+        <ul class="evidence" aria-label="Sources for this talk">
+          {
+            sources.map(({ label, href }) => (
+              <li>
+                <a href={href}>
+                  {label}
+                  <Icon name="external" size={13} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </article>
+</Base>
